@@ -133,8 +133,8 @@ footer.note{color:var(--ink2); font-size:.8rem; margin:34px 0 0; border-top:1px 
 .day-backbar .btn{min-height:48px; padding:10px 18px; font-size:1rem}
 .hidden{display:none !important}
 .controls{display:grid; gap:8px; margin:12px 0}
-@media (min-width:680px){ .controls{grid-template-columns:2fr 1fr 1fr auto} }
-.controls input,.controls select{min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 12px; font:inherit; width:100%}
+@media (min-width:680px){ .controls{grid-template-columns:1fr 1fr} }
+.controls select{min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 12px; font:inherit; width:100%}
 .week{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); margin:10px 0; overflow:hidden}
 .week>summary{cursor:pointer; padding:12px 16px; font-weight:900; list-style:none; display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-height:44px}
 .week>summary::-webkit-details-marker{display:none}
@@ -188,10 +188,8 @@ footer.note{color:var(--ink2); font-size:.8rem; margin:34px 0 0; border-top:1px 
 
   <main id="homeView">
     <div class="controls">
-      <input type="search" id="searchInput" />
       <select id="majorFilter"></select>
       <select id="cycleFilter"></select>
-      <button class="btn primary" id="jumpTodayBtn" type="button"></button>
     </div>
     <div id="weekList"></div>
     <p class="no-hit hidden" id="noHit"></p>
@@ -296,10 +294,8 @@ var I18N = {
     mockNote: "今日は週次復習・模試の日です。新しい問題は出題されず、これまでに学んだ問題から5問が出ます。ヒント強調をOFFにして、本番のつもりで時間を意識して解きましょう。",
     coverage: "シラバス カバレッジマップ（大分類9・中分類23）",
     fieldProg: "分野別の進捗", cycleProg: "フェーズ別の進捗",
-    searchPh: "Day番号・分野・トピックで検索",
     allMajor: "全ての大分類", allCycle: "全てのフェーズ",
     cycleOpt: function(c,p){ return "フェーズ" + c + "：" + p; },
-    jumpToday: "今日のDayへ",
     noHit: "条件に合うDayがありません。",
     week: function(w){ return "第" + w + "週"; },
     weekRange: function(a,b){ return a + " 〜 " + b; },
@@ -355,10 +351,8 @@ var I18N = {
     mockNote: "ယနေ့သည် အပတ်စဉ် ပြန်လည်သုံးသပ်မှု・Mock Test (週次復習・模試) နေ့ ဖြစ်သည်။ မေးခွန်းအသစ် မပါဝင်ဘဲ ယခင်က သင်ယူခဲ့သော မေးခွန်းများမှ 5 ခု ထွက်ရှိမည်။ အရိပ်အမြွက် မီးမောင်းထိုးပြမှု (ヒント強調表示) ကို OFF ထားပြီး စာမေးပွဲ အစစ်ကဲ့သို့ အချိန်ကို သတိပြုရင်း ဖြေဆိုပါ။",
     coverage: "Syllabus Coverage Map (シラバス カバレッジマップ) — အဓိက အမျိုးအစား 9 ခု၊ အလယ်အလတ် အမျိုးအစား 23 ခု",
     fieldProg: "နယ်ပယ်အလိုက် တိုးတက်မှု (分野別の進捗)", cycleProg: "Phase အလိုက် တိုးတက်မှု (フェーズ別の進捗)",
-    searchPh: "Day နံပါတ်၊ နယ်ပယ်၊ Topic ဖြင့် ရှာဖွေရန်",
     allMajor: "အဓိက အမျိုးအစား အားလုံး (全ての大分類)", allCycle: "Phase အားလုံး (全てのフェーズ)",
     cycleOpt: function(c,p){ return "Phase " + c + "：" + p; },
-    jumpToday: "ယနေ့ Day သို့ သွားရန် (今日のDayへ)",
     noHit: "အခြေအနေနှင့် ကိုက်ညီသော Day မရှိပါ။",
     week: function(w){ return "အပတ် (週) " + w; },
     weekRange: function(a,b){ return a + " 〜 " + b; },
@@ -421,7 +415,7 @@ if (answers === null){
 }
 var currentDay = null, currentMode = "study";
 var achieveOpen = false;
-var filterText = "", filterMajor = "", filterCycle = "";
+var filterMajor = "", filterCycle = "";
 
 function t(){ return I18N[lang]; }
 function esc(s){
@@ -520,7 +514,6 @@ function renderHeader(){
   document.getElementById("overallBar").style.width = (s.total ? (s.answered / s.total * 100) : 0) + "%";
   document.getElementById("achieveBtn").textContent = L.achieveBtn;
   document.getElementById("resetAllBtn").textContent = L.resetAll;
-  document.getElementById("jumpTodayBtn").textContent = L.jumpToday;
   document.getElementById("noHit").textContent = L.noHit;
   document.getElementById("footerNote").innerHTML = esc(I18N.ja.footer) + "<br><br>" + esc(I18N.my.footer);
   renderAchievePanel();
@@ -608,18 +601,13 @@ function dayMatches(s){
     var ok = s.focusMajor === filterMajor || qs.some(function(q){ return q.major === filterMajor; });
     if (!ok) return false;
   }
-  if (filterText){
-    var hay = ("day " + s.day + " " + dayTitle(s) + " " + s.focusMiddle + " " + s.focusMajor + " " +
-      qs.map(function(q){ return q.topic + " " + q.topicMy + " " + q.middle; }).join(" ")).toLowerCase();
-    if (hay.indexOf(filterText.toLowerCase()) < 0) return false;
-  }
   return true;
 }
 function renderWeeks(){
   var L = t(), wrap = document.getElementById("weekList");
   var today = latestUnlockedDay();
   var curWeek = today >= 1 ? Math.floor((today - 1) / 7) + 1 : 1;
-  var filtering = !!(filterText || filterMajor || filterCycle);
+  var filtering = !!(filterMajor || filterCycle);
   var html = "", anyHit = false;
   var totalWeeks = Math.ceil(TOTAL_DAYS / 7);
   for (var w = 1; w <= totalWeeks; w++){
@@ -655,9 +643,6 @@ function renderWeeks(){
 }
 function renderFilters(){
   var L = t();
-  var si = document.getElementById("searchInput");
-  si.placeholder = L.searchPh;
-  if (si.value !== filterText) si.value = filterText;
   var mf = document.getElementById("majorFilter");
   var cur = mf.value || filterMajor;
   mf.innerHTML = '<option value="">' + esc(L.allMajor) + "</option>" + FE_DATA.syllabus.map(function(sg){
@@ -877,10 +862,6 @@ document.getElementById("weekList").addEventListener("click", function(ev){
   var row = ev.target.closest ? ev.target.closest(".day-row") : null;
   if (row) openDay(Number(row.getAttribute("data-day")));
 });
-document.getElementById("searchInput").addEventListener("input", function(ev){
-  filterText = ev.target.value.trim();
-  renderWeeks();
-});
 document.getElementById("majorFilter").addEventListener("change", function(ev){
   filterMajor = ev.target.value;
   renderWeeks();
@@ -900,7 +881,7 @@ function goToToday(){
     document.getElementById("dayView").classList.add("hidden");
   }
   achieveOpen = false;
-  filterText = ""; filterMajor = ""; filterCycle = "";
+  filterMajor = ""; filterCycle = "";
   renderFilters();
   syncHomeOnlyUI();
   renderHeader(); renderWeeks();
@@ -928,7 +909,6 @@ document.getElementById("achieveBtn").addEventListener("click", function(){
   syncHomeOnlyUI();
   if (achieveOpen) window.scrollTo(0, 0);
 });
-document.getElementById("jumpTodayBtn").addEventListener("click", goToToday);
 
 /* Countdown display ticks every second; unlock state is re-checked every
    30 seconds so a tab left open across 07:00 JST unlocks the next Day
