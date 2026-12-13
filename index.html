@@ -151,6 +151,12 @@ footer.note{color:var(--ink2); font-size:.8rem; margin:34px 0 0; border-top:1px 
 @media (prefers-reduced-motion: no-preference){ .day-row.jump-highlight{transition:outline-color 250ms ease-out, box-shadow 250ms ease-out} }
 .pbar{height:6px; background:var(--surface2); border-radius:99px; overflow:hidden; margin-top:8px}
 .pbar>i{display:block; height:100%; background:var(--accent)}
+.pbar.cbar>i{background:var(--ok)}
+.correct-graph{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+.correct-main{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-top:6px}
+.correct-main b{font-size:1.6rem; line-height:1.1; color:var(--ok)}
+.correct-main span{color:var(--ink2); font-size:.88rem}
+.bar.cbar>i{background:var(--ok)}
 .fbar-line{display:flex; justify-content:space-between; font-size:.85rem; margin-top:8px}
 .meta-badges{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px}
 .no-hit{color:var(--ink2); padding:12px 0}
@@ -170,6 +176,7 @@ footer.note{color:var(--ink2); font-size:.8rem; margin:34px 0 0; border-top:1px 
     <div class="achieve-panel hidden" id="achievePanel">
       <div class="achieve-main"><b id="achievePct">0%</b><span id="achieveLabel"></span></div>
       <div id="achieveFields"></div>
+      <div id="achieveCorrect"></div>
     </div>
     <div class="stats">
       <div class="stat"><b id="stAnswered">0</b><span id="stAnsweredL"></span></div>
@@ -180,7 +187,6 @@ footer.note{color:var(--ink2); font-size:.8rem; margin:34px 0 0; border-top:1px 
   </header>
 
   <main id="homeView">
-    <h2 class="sec" id="dayListTitle"></h2>
     <div class="controls">
       <input type="search" id="searchInput" />
       <select id="majorFilter"></select>
@@ -279,10 +285,13 @@ var I18N = {
     title: "科目A 217days",
     todayStudy: "今日の学習内容へ",
     achieveBtn: "達成率",
-    achieveLabel: function(a,t){ return "達成率（回答済みスロット " + a + " / " + t + "）"; },
+    achieveLabel: function(a,t){ return "達成率（回答済みの問題 " + a + " / " + t + "）"; },
     achieveFields: "分野別の達成率",
-    answered: "回答済みスロット", correct: "正解数", accuracy: "正答率",
-    dayList: "217日間の学習プラン（2026/12/21〜2027/07/25・Day 1は先行解放中／Day 2以降は毎日 07:00 JST に解放）",
+    correctGraphTitle: "正解率グラフ",
+    correctOverall: "全体の正解率",
+    correctNoData: "まだ回答がありません",
+    correctCounts: function(c,a){ return "正解 " + c + " / 回答済みの問題 " + a; },
+    answered: "回答済みの問題", correct: "正解数", accuracy: "正答率",
     mockTag: "週次復習・模試",
     mockNote: "今日は週次復習・模試の日です。新しい問題は出題されず、これまでに学んだ問題から5問が出ます。ヒント強調をOFFにして、本番のつもりで時間を意識して解きましょう。",
     coverage: "シラバス カバレッジマップ（大分類9・中分類23）",
@@ -294,7 +303,7 @@ var I18N = {
     noHit: "条件に合うDayがありません。",
     week: function(w){ return "第" + w + "週"; },
     weekRange: function(a,b){ return a + " 〜 " + b; },
-    covMeta: function(f,slots,a,t){ return "重点日 " + f + "日 ・ 出題 " + slots + "スロット ・ 回答 " + a + " / " + t; },
+    covMeta: function(f,slots,a,t){ return "重点日 " + f + "日 ・ 出題 " + slots + "問 ・ 回答済みの問題 " + a + " / " + t; },
     daysLabel: "対象Day：",
     resetAll: "全体の記録をリセット",
     back: "← Day一覧へ戻る",
@@ -335,10 +344,13 @@ var I18N = {
     title: "科目A 217days",
     todayStudy: "ယနေ့ သင်ယူရမည့် အကြောင်းအရာသို့ (今日の学習内容へ)",
     achieveBtn: "အောင်မြင်မှု နှုန်း (達成率)",
-    achieveLabel: function(a,t){ return "အောင်မြင်မှု နှုန်း (達成率) — ဖြေဆိုပြီး slot " + a + " / " + t; },
+    achieveLabel: function(a,t){ return "အောင်မြင်မှု နှုန်း (達成率) — ဖြေဆိုပြီးသော မေးခွန်း (回答済みの問題) " + a + " / " + t; },
     achieveFields: "နယ်ပယ်အလိုက် အောင်မြင်မှု နှုန်း (分野別の達成率)",
-    answered: "ဖြေဆိုပြီး Slot (回答済み)", correct: "အဖြေမှန် အရေအတွက် (正解数)", accuracy: "မှန်ကန်မှု နှုန်း (正答率)",
-    dayList: "217 ရက်စာ သင်ယူမှု အစီအစဉ် (2026/12/21〜2027/07/25) — Day 1 ကို ကြိုတင် ဖွင့်ထားပြီး (先行解放中)၊ Day 2 မှစတင်၍ နေ့တိုင်း 07:00 JST တွင် ဖွင့်ပေးသည်",
+    correctGraphTitle: "မှန်ကန်မှု နှုန်း ဂရပ် (正解率グラフ)",
+    correctOverall: "စုစုပေါင်း မှန်ကန်မှု နှုန်း (全体の正解率)",
+    correctNoData: "ဖြေဆိုထားသော မေးခွန်း မရှိသေးပါ (まだ回答がありません)",
+    correctCounts: function(c,a){ return "အဖြေမှန် (正解) " + c + " / ဖြေဆိုပြီးသော မေးခွန်း (回答済みの問題) " + a; },
+    answered: "ဖြေဆိုပြီးသော မေးခွန်းများ (回答済みの問題)", correct: "အဖြေမှန် အရေအတွက် (正解数)", accuracy: "မှန်ကန်မှု နှုန်း (正答率)",
     mockTag: "အပတ်စဉ် ပြန်လည်သုံးသပ်မှု・Mock Test (週次復習・模試)",
     mockNote: "ယနေ့သည် အပတ်စဉ် ပြန်လည်သုံးသပ်မှု・Mock Test (週次復習・模試) နေ့ ဖြစ်သည်။ မေးခွန်းအသစ် မပါဝင်ဘဲ ယခင်က သင်ယူခဲ့သော မေးခွန်းများမှ 5 ခု ထွက်ရှိမည်။ အရိပ်အမြွက် မီးမောင်းထိုးပြမှု (ヒント強調表示) ကို OFF ထားပြီး စာမေးပွဲ အစစ်ကဲ့သို့ အချိန်ကို သတိပြုရင်း ဖြေဆိုပါ။",
     coverage: "Syllabus Coverage Map (シラバス カバレッジマップ) — အဓိက အမျိုးအစား 9 ခု၊ အလယ်အလတ် အမျိုးအစား 23 ခု",
@@ -350,7 +362,7 @@ var I18N = {
     noHit: "အခြေအနေနှင့် ကိုက်ညီသော Day မရှိပါ။",
     week: function(w){ return "အပတ် (週) " + w; },
     weekRange: function(a,b){ return a + " 〜 " + b; },
-    covMeta: function(f,slots,a,t){ return "အဓိကနေ့ (重点日) " + f + " ရက် ・ ထွက်ရှိမှု " + slots + " slot ・ ဖြေဆိုပြီး " + a + " / " + t; },
+    covMeta: function(f,slots,a,t){ return "အဓိကနေ့ (重点日) " + f + " ရက် ・ ထွက်ရှိမှု " + slots + " မေးခွန်း ・ ဖြေဆိုပြီးသော မေးခွန်း " + a + " / " + t; },
     daysLabel: "သက်ဆိုင်သော Day (対象Day)：",
     resetAll: "မှတ်တမ်းအားလုံးကို ပြန်လည်သတ်မှတ် (リセット)",
     back: "← Day စာရင်းသို့ ပြန်သွားရန် (Day一覧へ戻る)",
@@ -507,7 +519,6 @@ function renderHeader(){
   document.getElementById("stAccL").textContent = L.accuracy;
   document.getElementById("overallBar").style.width = (s.total ? (s.answered / s.total * 100) : 0) + "%";
   document.getElementById("achieveBtn").textContent = L.achieveBtn;
-  document.getElementById("dayListTitle").textContent = L.dayList;
   document.getElementById("resetAllBtn").textContent = L.resetAll;
   document.getElementById("jumpTodayBtn").textContent = L.jumpToday;
   document.getElementById("noHit").textContent = L.noHit;
@@ -534,6 +545,15 @@ function syncHomeOnlyUI(){
   var btn = document.getElementById("achieveBtn");
   if (btn) btn.setAttribute("aria-expanded", showAchieve ? "true" : "false");
 }
+function correctBarLine(label, c, a, noData){
+  var pct = a ? Math.round(c / a * 100) : 0;
+  var right = a ? (c + " / " + a + " (" + pct + "%)") : ("0 / 0 (0%) ・ " + noData);
+  return '<div class="fbar-line"><span>' + esc(label) + '</span><span>' + esc(right) + '</span></div>' +
+    '<div class="pbar cbar"><i style="width:' + pct + '%"></i></div>';
+}
+function fieldLabelMy(f){
+  return f === "テクノロジ系" ? "Technology (テクノロジ系)" : f === "マネジメント系" ? "Management (マネジメント系)" : "Strategy (ストラテジ系)";
+}
 function renderAchievePanel(){
   var L = t(), s = allStats();
   var panel = document.getElementById("achievePanel");
@@ -553,10 +573,33 @@ function renderAchievePanel(){
   });
   var fh = '<div class="fbar-line" style="margin-top:12px"><span><b>' + esc(L.achieveFields) + "</b></span><span></span></div>";
   ["テクノロジ系","マネジメント系","ストラテジ系"].forEach(function(f){
-    var nm = lang === "my" ? (f === "テクノロジ系" ? "Technology (テクノロジ系)" : f === "マネジメント系" ? "Management (マネジメント系)" : "Strategy (ストラテジ系)") : f;
+    var nm = lang === "my" ? fieldLabelMy(f) : f;
     fh += barLine(nm, fA[f][0], fA[f][1]);
   });
   document.getElementById("achieveFields").innerHTML = fh;
+  /* Correct-rate graph: overall + per-field, from saved answers only. */
+  var fC = { "テクノロジ系": [0,0], "マネジメント系": [0,0], "ストラテジ系": [0,0] };
+  FE_DATA.schedule.forEach(function(sd){
+    sd.questionIds.forEach(function(qid){
+      var q = QMAP[qid], k = slotKey(sd.day, qid);
+      if (answers[k] !== undefined){
+        fC[q.category][0]++;
+        if (answers[k] === q.answerIndex) fC[q.category][1]++;
+      }
+    });
+  });
+  var cpct = s.answered ? Math.round(s.correct / s.answered * 100) : 0;
+  var ch = '<div class="correct-graph" id="correctGraph">' +
+    '<div class="fbar-line"><span><b>' + esc(L.correctGraphTitle) + "</b></span><span></span></div>" +
+    '<div class="correct-main"><b id="correctPct">' + cpct + '%</b><span>' + esc(L.correctOverall) + " ・ " +
+      esc(s.answered ? L.correctCounts(s.correct, s.answered) : L.correctNoData) + "</span></div>" +
+    '<div class="bar cbar" role="progressbar" aria-label="' + esc(L.correctGraphTitle) + '"><i style="width:' + cpct + '%"></i></div>';
+  ["テクノロジ系","マネジメント系","ストラテジ系"].forEach(function(f){
+    var nm = lang === "my" ? fieldLabelMy(f) : f;
+    ch += correctBarLine(nm, fC[f][1], fC[f][0], L.correctNoData);
+  });
+  ch += "</div>";
+  document.getElementById("achieveCorrect").innerHTML = ch;
 }
 function dayMatches(s){
   if (filterCycle && s.cycle !== Number(filterCycle)) return false;
